@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>用 AI 取代 PowerPoint 的 5 步驟</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;700;900&display=swap');
+
+  body {
+    font-family: 'Noto Sans TC', 'Segoe UI', sans-serif;
+    background: #0a0a0a;
+    color: #f0f0f0;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  .slide {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 60px 80px;
+    opacity: 0;
+    transform: translateX(100px);
+    transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: none;
+  }
+
+  .slide.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: all;
+  }
+
+  .slide.prev {
+    opacity: 0;
+    transform: translateX(-100px);
+  }
+
+  /* Slide counter */
+  .counter {
+    position: fixed;
+    bottom: 30px;
+    right: 40px;
+    font-size: 14px;
+    color: rgba(255,255,255,0.4);
+    z-index: 100;
+    font-weight: 300;
+  }
+
+  /* Navigation hint */
+  .nav-hint {
+    position: fixed;
+    bottom: 30px;
+    left: 40px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.25);
+    z-index: 100;
+  }
+
+  /* Progress bar */
+  .progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #6366f1, #a855f7);
+    transition: width 0.4s ease;
+    z-index: 100;
+  }
+
+  /* ── Slide 1: Title ── */
+  .slide-1 { background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%); }
+  .slide-1 .title {
+    font-size: clamp(36px, 5vw, 72px);
+    font-weight: 900;
+    text-align: center;
+    line-height: 1.2;
+    margin-bottom: 20px;
+  }
+  .slide-1 .title .accent { color: #a855f7; }
+  .slide-1 .subtitle {
+    font-size: clamp(16px, 2vw, 24px);
+    font-weight: 300;
+    color: rgba(255,255,255,0.6);
+    text-align: center;
+  }
+  .slide-1 .glow {
+    position: absolute;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(168,85,247,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    animation: pulse 4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.5; }
+    50% { transform: translate(-50%, -50%) scale(1.3); opacity: 1; }
+  }
+
+  /* ── Slide 2: Why not PPT ── */
+  .slide-2 { background: linear-gradient(135deg, #0a0a0a, #1a1a2e); }
+  .slide-2 .comparison {
+    display: grid;
+    grid-template-columns: 1fr 80px 1fr;
+    gap: 20px;
+    align-items: center;
+    max-width: 900px;
+    width: 100%;
+  }
+  .slide-2 .box {
+    padding: 40px;
+    border-radius: 16px;
+    text-align: center;
+  }
+  .slide-2 .box.old {
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.3);
+  }
+  .slide-2 .box.new {
+    background: rgba(34,197,94,0.1);
+    border: 1px solid rgba(34,197,94,0.3);
+  }
+  .slide-2 .box h3 {
+    font-size: 24px;
+    margin-bottom: 20px;
+  }
+  .slide-2 .box.old h3 { color: #ef4444; }
+  .slide-2 .box.new h3 { color: #22c55e; }
+  .slide-2 .box ul {
+    list-style: none;
+    text-align: left;
+    font-size: 16px;
+    line-height: 2;
+    color: rgba(255,255,255,0.7);
+  }
+  .slide-2 .vs {
+    font-size: 28px;
+    font-weight: 900;
+    color: rgba(255,255,255,0.3);
+    text-align: center;
+  }
+  .slide-2 .section-title {
+    font-size: 36px;
+    font-weight: 700;
+    margin-bottom: 40px;
+    text-align: center;
+  }
+
+  /* ── Slide 3: 5 Steps Overview ── */
+  .slide-3 { background: linear-gradient(135deg, #0a0a0a, #1a1a2e); }
+  .slide-3 .steps {
+    display: flex;
+    gap: 16px;
+    max-width: 1100px;
+    width: 100%;
+  }
+  .slide-3 .step-card {
+    flex: 1;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 30px 20px;
+    text-align: center;
+    transition: all 0.3s ease;
+  }
+  .slide-3 .step-card:hover {
+    background: rgba(168,85,247,0.08);
+    border-color: rgba(168,85,247,0.3);
+    transform: translateY(-4px);
+  }
+  .slide-3 .step-num {
+    font-size: 48px;
+    font-weight: 900;
+    color: #a855f7;
+    margin-bottom: 12px;
+  }
+  .slide-3 .step-card h4 {
+    font-size: 18px;
+    margin-bottom: 8px;
+  }
+  .slide-3 .step-card p {
+    font-size: 13px;
+    color: rgba(255,255,255,0.5);
+    line-height: 1.5;
+  }
+  .slide-3 .section-title {
+    font-size: 36px;
+    font-weight: 700;
+    margin-bottom: 40px;
+  }
+
+  /* ── Slide 4: System Prompt ── */
+  .slide-4 { background: linear-gradient(135deg, #0a0a0a, #1a1a2e); }
+  .slide-4 .prompt-demo {
+    max-width: 800px;
+    width: 100%;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 40px;
+    position: relative;
+  }
+  .slide-4 .prompt-demo::before {
+    content: 'system-prompt.md';
+    position: absolute;
+    top: -12px;
+    left: 20px;
+    background: #1a1a2e;
+    padding: 2px 12px;
+    font-size: 12px;
+    color: #a855f7;
+    border-radius: 4px;
+  }
+  .slide-4 .prompt-line {
+    font-size: 15px;
+    line-height: 2;
+    color: rgba(255,255,255,0.7);
+    padding-left: 20px;
+    border-left: 2px solid rgba(168,85,247,0.3);
+    margin-bottom: 8px;
+  }
+  .slide-4 .prompt-line .key { color: #a855f7; font-weight: 700; }
+  .slide-4 .section-title {
+    font-size: 36px;
+    font-weight: 700;
+    margin-bottom: 40px;
+  }
+  .slide-4 .tip {
+    margin-top: 30px;
+    padding: 16px 24px;
+    background: rgba(234,179,8,0.08);
+    border-left: 3px solid #eab308;
+    border-radius: 0 8px 8px 0;
+    font-size: 14px;
+    color: rgba(255,255,255,0.7);
+    max-width: 800px;
+    width: 100%;
+  }
+  .slide-4 .tip strong { color: #eab308; }
+
+  /* ── Slide 5: Model Selection ── */
+  .slide-5 { background: linear-gradient(135deg, #0a0a0a, #1a1a2e); }
+  .slide-5 .model-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+    max-width: 700px;
+    margin-top: 20px;
+  }
+  .slide-5 .bar-group {
+    flex: 1;
+    text-align: center;
+  }
+  .slide-5 .bar {
+    width: 100%;
+    border-radius: 8px 8px 0 0;
+    margin-bottom: 12px;
+    transition: height 0.8s ease;
+    min-width: 80px;
+  }
+  .slide-5 .bar-label {
+    font-size: 14px;
+    color: rgba(255,255,255,0.6);
+  }
+  .slide-5 .bar-score {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .slide-5 .section-title {
+    font-size: 36px;
+    font-weight: 700;
+    margin-bottom: 40px;
+  }
+  .slide-5 .note {
+    margin-top: 30px;
+    font-size: 14px;
+    color: rgba(255,255,255,0.4);
+  }
+
+  /* ── Slide 6: Local Editing ── */
+  .slide-6 { background: linear-gradient(135deg, #0a0a0a, #1a1a2e); }
+  .slide-6 .tools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+    max-width: 800px;
+    width: 100%;
+  }
+  .slide-6 .tool-card {
+    padding: 40px;
+    border-radius: 16px;
+    text-align: center;
+  }
+  .slide-6 .tool-card.cursor-card {
+    background: rgba(59,130,246,0.08);
+    border: 1px solid rgba(59,130,246,0.3);
+  }
+  .slide-6 .tool-card.cc-card {
+    background: rgba(168,85,247,0.08);
+    border: 1px solid rgba(168,85,247,0.3);
+  }
+  .slide-6 .tool-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+  }
+  .slide-6 .tool-card h4 { font-size: 22px; margin-bottom: 8px; }
+  .slide-6 .tool-card .price { font-size: 14px; color: rgba(255,255,255,0.4); margin-bottom: 16px; }
+  .slide-6 .tool-card p { font-size: 14px; color: rgba(255,255,255,0.6); line-height: 1.6; }
+  .slide-6 .tool-card .badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    margin-top: 12px;
+  }
+  .slide-6 .cursor-card .badge { background: rgba(59,130,246,0.2); color: #3b82f6; }
+  .slide-6 .cc-card .badge { background: rgba(168,85,247,0.2); color: #a855f7; }
+  .slide-6 .section-title {
+    font-size: 36px;
+    font-weight: 700;
+    margin-bottom: 40px;
+  }
+
+  /* ── Slide 7: Deploy ── */
+  .slide-7 { background: linear-gradient(135deg, #0a0a0a, #1a1a2e); }
+  .slide-7 .deploy-flow {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    max-width: 900px;
+  }
+  .slide-7 .deploy-step {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 24px;
+    text-align: center;
+    flex: 1;
+  }
+  .slide-7 .deploy-step .icon { font-size: 36px; margin-bottom: 12px; }
+  .slide-7 .deploy-step h4 { font-size: 16px; margin-bottom: 6px; }
+  .slide-7 .deploy-step p { font-size: 13px; color: rgba(255,255,255,0.5); }
+  .slide-7 .arrow { font-size: 24px; color: rgba(255,255,255,0.2); }
+  .slide-7 .section-title {
+    font-size: 36px;
+    font-weight: 700;
+    margin-bottom: 40px;
+  }
+  .slide-7 .url-demo {
+    margin-top: 30px;
+    padding: 16px 32px;
+    background: rgba(34,197,94,0.08);
+    border: 1px solid rgba(34,197,94,0.2);
+    border-radius: 8px;
+    font-family: monospace;
+    font-size: 16px;
+    color: #22c55e;
+  }
+
+  /* ── Slide 8: Summary ── */
+  .slide-8 { background: linear-gradient(135deg, #1a1a2e, #0a0a0a); }
+  .slide-8 .takeaways {
+    max-width: 700px;
+    width: 100%;
+  }
+  .slide-8 .takeaway {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 20px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .slide-8 .takeaway:last-child { border: none; }
+  .slide-8 .takeaway .num {
+    font-size: 32px;
+    font-weight: 900;
+    color: #a855f7;
+    min-width: 50px;
+  }
+  .slide-8 .takeaway p {
+    font-size: 18px;
+    color: rgba(255,255,255,0.8);
+  }
+  .slide-8 .section-title {
+    font-size: 36px;
+    font-weight: 700;
+    margin-bottom: 40px;
+  }
+  .slide-8 .cta {
+    margin-top: 40px;
+    font-size: 14px;
+    color: rgba(255,255,255,0.3);
+  }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+<div class="counter" id="counter"></div>
+<div class="nav-hint">← → 鍵切換投影片</div>
+
+<!-- Slide 1: Title -->
+<div class="slide slide-1 active" data-slide="1">
+  <div class="glow"></div>
+  <div class="title">用 <span class="accent">AI</span> 取代 PowerPoint<br>的 5 步驟</div>
+  <div class="subtitle">從 Claude 生成 HTML，到 GitHub Pages 一鍵部署</div>
+</div>
+
+<!-- Slide 2: Why not PowerPoint -->
+<div class="slide slide-2" data-slide="2">
+  <div class="section-title">為什麼不用 PowerPoint？</div>
+  <div class="comparison">
+    <div class="box old">
+      <h3>PowerPoint</h3>
+      <ul>
+        <li>受限於內建模板</li>
+        <li>無法加入動態圖表</li>
+        <li>AI 操作 PPT 不穩定</li>
+        <li>檔案格式封閉</li>
+      </ul>
+    </div>
+    <div class="vs">VS</div>
+    <div class="box new">
+      <h3>HTML + Claude</h3>
+      <ul>
+        <li>完全自訂設計</li>
+        <li>CSS 動畫 + 互動圖表</li>
+        <li>AI 寫程式碼是超能力</li>
+        <li>一個連結即可分享</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 3: 5 Steps Overview -->
+<div class="slide slide-3" data-slide="3">
+  <div class="section-title">五步驟流程</div>
+  <div class="steps">
+    <div class="step-card">
+      <div class="step-num">1</div>
+      <h4>撰寫腳本</h4>
+      <p>準備大綱或逐字稿作為 AI 的素材</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">2</div>
+      <h4>Claude Project</h4>
+      <p>建立 Project 設定 System Prompt</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">3</div>
+      <h4>AI 生成</h4>
+      <p>用 Opus 4.5 生成 HTML 迭代 1-2 次</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">4</div>
+      <h4>本地編輯</h4>
+      <p>用 Cursor 或 Claude Code 精修</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">5</div>
+      <h4>部署分享</h4>
+      <p>GitHub Pages 免費上線</p>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 4: System Prompt -->
+<div class="slide slide-4" data-slide="4">
+  <div class="section-title">關鍵：System Prompt</div>
+  <div class="prompt-demo">
+    <div class="prompt-line"><span class="key">格式：</span>單一 HTML 檔案（最重要）</div>
+    <div class="prompt-line"><span class="key">文字：</span>每頁最少文字，最大視覺衝擊</div>
+    <div class="prompt-line"><span class="key">視覺：</span>圖表 > 文字，動畫圖示 > 靜態</div>
+    <div class="prompt-line"><span class="key">配色：</span>深色背景 + 高對比前景</div>
+    <div class="prompt-line"><span class="key">焦點：</span>每頁一個強調色引導注意力</div>
+  </div>
+  <div class="tip">
+    <strong>Pro Tip：</strong>到 console.anthropic.com 使用 Prompt Improver，自動注入最佳實踐到你的 System Prompt
+  </div>
+</div>
+
+<!-- Slide 5: Model Selection -->
+<div class="slide slide-5" data-slide="5">
+  <div class="section-title">模型選擇：匹配任務</div>
+  <div class="model-chart">
+    <div class="bar-group">
+      <div class="bar-score" style="color:#22c55e;">95</div>
+      <div class="bar" style="height:190px; background:linear-gradient(to top, #22c55e, #16a34a);"></div>
+      <div class="bar-label">Opus 4.5<br><small style="color:#22c55e">推薦</small></div>
+    </div>
+    <div class="bar-group">
+      <div class="bar-score">78</div>
+      <div class="bar" style="height:156px; background:linear-gradient(to top, #3b82f6, #2563eb);"></div>
+      <div class="bar-label">GPT 5.2</div>
+    </div>
+    <div class="bar-group">
+      <div class="bar-score">72</div>
+      <div class="bar" style="height:144px; background:linear-gradient(to top, #f59e0b, #d97706);"></div>
+      <div class="bar-label">Gemini 3 Pro</div>
+    </div>
+  </div>
+  <div class="note">分數為簡報品質相對評分（滿分 100）｜小修改用 Composer，大修改用 Opus 4.5</div>
+</div>
+
+<!-- Slide 6: Local Editing Tools -->
+<div class="slide slide-6" data-slide="6">
+  <div class="section-title">本地編輯工具</div>
+  <div class="tools">
+    <div class="tool-card cursor-card">
+      <div class="tool-icon">⌨️</div>
+      <h4>Cursor</h4>
+      <div class="price">$20/月</div>
+      <p>圖形化介面<br>Select Element 精準定位<br>自然語言修改</p>
+      <span class="badge">推薦新手</span>
+    </div>
+    <div class="tool-card cc-card">
+      <div class="tool-icon">⚡</div>
+      <h4>Claude Code</h4>
+      <div class="price">Claude Pro 方案</div>
+      <p>命令列操作<br>直接在終端對話<br>更快速、更靈活</p>
+      <span class="badge">推薦進階</span>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 7: Deploy -->
+<div class="slide slide-7" data-slide="7">
+  <div class="section-title">GitHub Pages 部署</div>
+  <div class="deploy-flow">
+    <div class="deploy-step">
+      <div class="icon">📁</div>
+      <h4>建立 Repo</h4>
+      <p>Public repository</p>
+    </div>
+    <div class="arrow">→</div>
+    <div class="deploy-step">
+      <div class="icon">⬆️</div>
+      <h4>上傳檔案</h4>
+      <p>index.html 放根目錄</p>
+    </div>
+    <div class="arrow">→</div>
+    <div class="deploy-step">
+      <div class="icon">⚙️</div>
+      <h4>啟用 Pages</h4>
+      <p>Settings → Pages → main</p>
+    </div>
+    <div class="arrow">→</div>
+    <div class="deploy-step">
+      <div class="icon">🌐</div>
+      <h4>上線！</h4>
+      <p>2-5 分鐘自動部署</p>
+    </div>
+  </div>
+  <div class="url-demo">https://chenghyang2001.github.io/claude-slides/</div>
+</div>
+
+<!-- Slide 8: Summary -->
+<div class="slide slide-8" data-slide="8">
+  <div class="section-title">重點回顧</div>
+  <div class="takeaways">
+    <div class="takeaway">
+      <div class="num">01</div>
+      <p>程式碼是 AI 的超能力，用 HTML 發揮最大優勢</p>
+    </div>
+    <div class="takeaway">
+      <div class="num">02</div>
+      <p>System Prompt + Project 讓流程可重複使用</p>
+    </div>
+    <div class="takeaway">
+      <div class="num">03</div>
+      <p>在 Claude Chat 中最多迭代 2 次，避免品質下降</p>
+    </div>
+    <div class="takeaway">
+      <div class="num">04</div>
+      <p>本地編輯工具讓你精準微調每個細節</p>
+    </div>
+    <div class="takeaway">
+      <div class="num">05</div>
+      <p>GitHub Pages 一鍵免費部署，連結即可分享</p>
+    </div>
+  </div>
+  <div class="cta">Built with Claude AI + HTML ✦ Zero PowerPoint</div>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+
+  function showSlide(n) {
+    slides.forEach((s, i) => {
+      s.classList.remove('active', 'prev');
+      if (i === n) s.classList.add('active');
+      else if (i < n) s.classList.add('prev');
+    });
+    document.getElementById('counter').textContent = `${n + 1} / ${total}`;
+    document.getElementById('progress').style.width = `${((n + 1) / total) * 100}%`;
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') {
+      current = Math.min(current + 1, total - 1);
+      showSlide(current);
+    } else if (e.key === 'ArrowLeft') {
+      current = Math.max(current - 1, 0);
+      showSlide(current);
+    }
+  });
+
+  // Touch support
+  let touchStartX = 0;
+  document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; });
+  document.addEventListener('touchend', e => {
+    const diff = touchStartX - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 50) {
+      if (diff > 0) current = Math.min(current + 1, total - 1);
+      else current = Math.max(current - 1, 0);
+      showSlide(current);
+    }
+  });
+
+  showSlide(0);
+</script>
+</body>
+</html>
